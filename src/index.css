@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --glass-window-bg: linear-gradient(135deg, rgba(164, 192, 200, 0.36) 0%, rgba(74, 108, 120, 0.36) 52%, rgba(44, 72, 86, 0.44) 100%);
+    --glass-sidebar-bg: rgba(215, 232, 238, 0.16);
+    --glass-panel-bg: rgba(25, 44, 54, 0.24);
+    --glass-player-bg: rgba(18, 34, 42, 0.54);
+    --glass-lyrics-bg: linear-gradient(160deg, rgba(146, 214, 174, 0.86) 0%, rgba(114, 190, 148, 0.82) 100%);
+    --glass-border: rgba(255, 255, 255, 0.22);
+    --glass-border-soft: rgba(255, 255, 255, 0.12);
+    --accent-mint: #7ee8a8;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+    color: rgba(255, 255, 255, 0.94);
+    background-color: #16262e;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Subtle frosted scrollbar */
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.34);
+  }
+}
+
+.apple-glass-window {
+  background: var(--glass-window-bg);
+  backdrop-filter: blur(34px) saturate(145%);
+  -webkit-backdrop-filter: blur(34px) saturate(145%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 30px 90px rgba(6, 18, 26, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.apple-glass-sidebar {
+  background: var(--glass-sidebar-bg);
+  border-right: 1px solid var(--glass-border-soft);
+}
+
+.apple-glass-right {
+  background: rgba(18, 34, 44, 0.16);
+  border-left: 1px solid var(--glass-border-soft);
+}
+
+.apple-glass-card {
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.apple-glass-player {
+  background: var(--glass-player-bg);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  box-shadow: 0 16px 40px rgba(5, 14, 22, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.apple-glass-lyrics {
+  background: var(--glass-lyrics-bg);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 12px 32px rgba(10, 32, 24, 0.22);
+}
+
+.apple-glass-modal {
+  background: rgba(22, 38, 48, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(36px) saturate(160%);
+  -webkit-backdrop-filter: blur(36px) saturate(160%);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+}
+
+/* Sleek Apple-style progress & volume range inputs */
+input[type=range].music-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type=range].music-slider:focus {
+  outline: none;
+}
+
+input[type=range].music-slider::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 9999px;
+}
+
+input[type=range].music-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 11px;
+  width: 11px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+  margin-top: -4px;
+  opacity: 0.95;
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type=range].music-slider:hover::-webkit-slider-thumb,
+input[type=range].music-slider:active::-webkit-slider-thumb {
+  transform: scale(1.22);
+}
+
+input[type=range].music-slider::-moz-range-thumb {
+  height: 11px;
+  width: 11px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Hide scrollbars cleanly where appropriate */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Equalizer animation */
+@keyframes eqBar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.eq-bar {
+  transform-origin: bottom;
+  animation: eqBar 0.9s ease-in-out infinite;
+}
+
+@keyframes vinylSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-vinyl-spin {
+  animation: vinylSpin 20s linear infinite;
+}
+
+.animate-vinyl-paused {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eq-bar,
+  .animate-vinyl-spin {
+    animation: none;
+  }
+}

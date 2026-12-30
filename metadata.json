@@ -1,0 +1,6 @@
+{
+  "name": "NØDE MUSIC",
+  "description": "A modern, functional web music streaming application with queue, synced lyrics, playlists, offline caching, and modular music providers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
