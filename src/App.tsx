@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { PlayerProvider, usePlayer } from './store/playerContext';
 import { LibraryProvider } from './store/libraryContext';
+import { AppearanceProvider, useAppearance } from './store/appearanceContext';
 import { Sidebar, NavView } from './components/Sidebar/Sidebar';
 import { RightPanel } from './components/RightPanel/RightPanel';
 import { BottomNav } from './components/BottomNav/BottomNav';
@@ -14,7 +15,6 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { ToastContainer, ToastMessage } from './components/NotificationToast/Toast';
 import { AddToPlaylistModal } from './components/PlaylistModal/AddToPlaylistModal';
 import { CreatePlaylistModal } from './components/PlaylistModal/CreatePlaylistModal';
-import appleBackdrop from './assets/images/apple_glass_backdrop_1798641927760.jpg';
 
 // Pages
 import { HomePage } from './pages/Home/HomePage';
@@ -29,6 +29,7 @@ import { Song } from './types';
 
 const MainAppContent: React.FC = () => {
   const { currentSong } = usePlayer();
+  const { settings: bgSettings, activePreset, activeGradient } = useAppearance();
   const [currentView, setCurrentView] = useState<NavView>('home');
   const [viewParam, setViewParam] = useState<string | undefined>(undefined);
   const [quickSearchSeed, setQuickSearchSeed] = useState<{ q: string; nonce: number } | null>(null);
@@ -89,18 +90,66 @@ const MainAppContent: React.FC = () => {
 
   const hasActivePlayer = !!currentSong;
 
+  const activeArtworkUrl = currentSong?.album?.artwork || activePreset.src;
+  const backgroundImageSrc =
+    bgSettings.mode === 'custom' && bgSettings.customImageUrl
+      ? bgSettings.customImageUrl
+      : bgSettings.mode === 'artwork'
+      ? activeArtworkUrl
+      : bgSettings.mode === 'preset'
+      ? activePreset.src
+      : null;
+
+  const effectiveBlur =
+    bgSettings.mode === 'artwork' ? Math.max(bgSettings.blur, 18) : bgSettings.blur;
+  const backdropScale = 1 + Math.max(0.01, effectiveBlur * 0.005);
+
   return (
-    <div className="relative h-screen w-screen overflow-hidden flex items-center justify-center md:p-4 lg:p-6 bg-[#16262e]">
-      {/* Scenic Full-Bleed Wallpaper Backdrop */}
-      <img
-        src={appleBackdrop}
-        alt=""
-        aria-hidden="true"
-        className="fixed inset-0 w-full h-full object-cover object-center pointer-events-none select-none z-0 scale-[1.01]"
-      />
+    <div
+      className="relative h-screen w-screen overflow-hidden flex items-center justify-center md:p-4 lg:p-6 bg-[#16262e]"
+      style={
+        bgSettings.mode === 'gradient'
+          ? { backgroundColor: activeGradient.baseColor }
+          : undefined
+      }
+    >
+      {/* Dynamic Full-Bleed Customizable Backdrop */}
+      {bgSettings.mode === 'gradient' ? (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 pointer-events-none select-none z-0 transition-all duration-500"
+          style={{
+            background: activeGradient.css,
+            filter: `blur(${bgSettings.blur}px) brightness(${bgSettings.brightness}%)`,
+            transform: `scale(${1 + bgSettings.blur * 0.004})`,
+          }}
+        />
+      ) : (
+        <img
+          src={backgroundImageSrc || activePreset.src}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          onError={(e) => {
+            if (e.currentTarget.src !== activePreset.src) {
+              e.currentTarget.src = activePreset.src;
+            }
+          }}
+          className="fixed inset-0 w-full h-full object-cover object-center pointer-events-none select-none z-0 transition-all duration-500"
+          style={{
+            filter: `blur(${effectiveBlur}px) brightness(${bgSettings.brightness}%)`,
+            transform: `scale(${backdropScale})`,
+          }}
+        />
+      )}
       <div
         aria-hidden="true"
-        className="fixed inset-0 bg-gradient-to-b from-slate-900/15 via-slate-950/10 to-slate-950/35 pointer-events-none z-0"
+        className="fixed inset-0 pointer-events-none z-0 transition-opacity duration-300"
+        style={{
+          background:
+            'linear-gradient(to bottom, rgba(10, 18, 26, 0.55), rgba(6, 12, 18, 0.65), rgba(4, 9, 14, 0.85))',
+          opacity: bgSettings.dim / 100,
+        }}
       />
 
       {/* Offline Connectivity Notification */}
@@ -286,10 +335,12 @@ const MainAppContent: React.FC = () => {
 
 export default function App() {
   return (
-    <LibraryProvider>
-      <PlayerProvider>
-        <MainAppContent />
-      </PlayerProvider>
-    </LibraryProvider>
+    <AppearanceProvider>
+      <LibraryProvider>
+        <PlayerProvider>
+          <MainAppContent />
+        </PlayerProvider>
+      </LibraryProvider>
+    </AppearanceProvider>
   );
 }

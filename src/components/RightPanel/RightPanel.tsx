@@ -1,12 +1,59 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
+import { motion } from 'motion/react';
 import { Play, Pause, BadgeCheck, MoreHorizontal, Music2, Maximize2, Loader2, Subtitles } from 'lucide-react';
 import { Artist, Song } from '../../types';
 import { musicService } from '../../services/musicService';
 import { lyricsService } from '../../services/lyricsService';
+import { getLineWindow, getLineWordTimings, useSmoothTime } from '../Lyrics/useSmoothTime';
 import { usePlayer } from '../../store/playerContext';
 import { NavView } from '../Sidebar/Sidebar';
 import { VideoSlotRect } from '../YouTubePlayer/YouTubeEmbedPlayer';
 import heroFallback from '../../assets/images/hero_music_studio_1798641929572.jpg';
+
+const CompactKineticLine: React.FC<{
+  text: string;
+  start: number;
+  end: number;
+  smoothTime: number;
+  isPlaying: boolean;
+}> = ({ text, start, end, smoothTime, isPlaying }) => {
+  const words = useMemo(() => getLineWordTimings(text, start, end), [text, start, end]);
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-[0.26em] text-[14px] font-extrabold leading-snug tracking-[-0.01em]">
+      {words.map((item, wIdx) => {
+        const span = Math.max(0.12, item.end - item.start);
+        const progress = Math.max(0, Math.min(1, (smoothTime - item.start) / span));
+        const isCurrent = progress > 0 && progress < 1;
+        const pct = Math.round(progress * 100);
+        return (
+          <motion.span
+            key={`${wIdx}-${item.word}`}
+            initial={{ opacity: 0.35, y: 6, scale: 0.95 }}
+            animate={{
+              opacity: 1,
+              y: isCurrent && isPlaying ? -1.5 : 0,
+              scale: isCurrent && isPlaying ? 1.04 : 1,
+            }}
+            transition={{
+              opacity: { duration: 0.28, delay: Math.min(wIdx * 0.03, 0.22) },
+              y: { type: 'spring', stiffness: 360, damping: 24 },
+              scale: { type: 'spring', stiffness: 380, damping: 22 },
+            }}
+            className="inline-block bg-clip-text text-transparent"
+            style={{
+              backgroundImage: `linear-gradient(95deg, #04130b 0%, #072214 ${pct}%, rgba(7,28,17,0.36) ${Math.min(
+                100,
+                pct + 20
+              )}%, rgba(7,28,17,0.32) 100%)`,
+            }}
+          >
+            {item.word}
+          </motion.span>
+        );
+      })}
+    </p>
+  );
+};
 
 interface RightPanelProps {
   onNavigate: (view: NavView, param?: string) => void;
@@ -27,7 +74,8 @@ export const RightPanel: React.FC<RightPanelProps> = ({ onNavigate, onVideoSlotC
   } = usePlayer();
   const [recommended, setRecommended] = useState<Song | null>(null);
   const [topArtists, setTopArtists] = useState<Artist[]>([]);
-  const activeLineRef = useRef<HTMLParagraphElement | null>(null);
+  const lineRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const lyricsScrollRef = useRef<HTMLDivElement | null>(null);
   const asideRef = useRef<HTMLElement | null>(null);
   const videoSlotRef = useRef<HTMLDivElement | null>(null);
 
@@ -116,12 +164,21 @@ export const RightPanel: React.FC<RightPanelProps> = ({ onNavigate, onVideoSlotC
 
   const lines = activeLyrics?.lines || [];
   const isSynced = activeLyrics?.isSynced ?? false;
-  const activeIndex = isSynced ? lyricsService.getActiveIndex(lines, currentTime) : -1;
+  const totalDuration = currentSong?.duration || 0;
+  const smoothTime = useSmoothTime(currentTime, isPlaying && isYouTubeActive && isSynced, totalDuration);
+  const activeIndex = isSynced ? lyricsService.getActiveIndex(lines, smoothTime) : -1;
 
   useEffect(() => {
-    if (activeLineRef.current) {
-      activeLineRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    const container = lyricsScrollRef.current;
+    const activeEl = activeIndex >= 0 ? lineRefs.current[activeIndex] : null;
+    if (!container || !activeEl) return;
+
+    const targetTop =
+      activeEl.offsetTop - container.clientHeight * 0.42 + activeEl.clientHeight / 2;
+    container.scrollTo({
+      top: Math.max(0, targetTop),
+      behavior: 'smooth',
+    });
   }, [activeIndex]);
 
   const isRecPlaying = recommended && currentSong?.id === recommended.id && isPlaying;
@@ -301,7 +358,10 @@ export const RightPanel: React.FC<RightPanelProps> = ({ onNavigate, onVideoSlotC
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto pt-3 space-y-2.5 scrollbar-none pr-1">
+        <div
+          ref={lyricsScrollRef}
+          className="relative flex-1 overflow-y-auto py-6 space-y-3 scrollbar-none lyrics-mask-fade-soft pr-1"
+        >
           {!currentSong ? (
             <div className="h-full flex flex-col items-center justify-center text-center px-3 py-6">
               <Music2 className="w-7 h-7 text-[#0f2419]/35 mb-2" />
@@ -342,22 +402,64 @@ export const RightPanel: React.FC<RightPanelProps> = ({ onNavigate, onVideoSlotC
           ) : (
             lines.map((line, idx) => {
               const isActive = idx === activeIndex;
-              const isPast = idx < activeIndex;
+              const signedDist = activeIndex >= 0 ? idx - activeIndex : 0;
+              const distance = activeIndex >= 0 ? Math.abs(signedDist) : 0;
+              const windowTiming = getLineWindow(lines, idx, totalDuration);
+
+              const opacityVal = isActive
+                ? 1
+                : !isSynced
+                ? 0.78
+                : distance === 1
+                ? signedDist < 0
+                  ? 0.36
+                  : 0.62
+                : distance === 2
+                ? 0.28
+                : 0.16;
+
+              const blurPx = isActive || !isSynced ? 0 : distance === 1 ? 0.5 : distance === 2 ? 1.2 : 1.8;
+              const rippleDelay = isActive ? 0 : Math.min(distance * 0.03, 0.1);
+
               return (
-                <p
+                <motion.div
                   key={`${line.time}-${idx}`}
-                  ref={isActive ? activeLineRef : null}
+                  ref={(el) => {
+                    lineRefs.current[idx] = el;
+                  }}
                   onClick={() => isSynced && seek(line.time)}
-                  className={`text-[13px] leading-snug cursor-pointer transition-all duration-200 ${
-                    isActive
-                      ? 'font-bold text-[#07160e] scale-[1.01] origin-left'
-                      : isPast
-                      ? 'font-medium text-[#0f2419]/45 hover:text-[#0f2419]/80'
-                      : 'font-medium text-[#0f2419]/70 hover:text-[#0f2419]'
-                  }`}
+                  initial={false}
+                  animate={{
+                    opacity: opacityVal,
+                    scale: isActive ? 1.02 : 0.96,
+                    y: !isSynced || isActive ? 0 : signedDist > 0 ? Math.min(signedDist * 3, 10) : Math.max(signedDist * 2, -8),
+                    filter: `blur(${blurPx}px)`,
+                  }}
+                  whileHover={{ opacity: 1, filter: 'blur(0px)', x: isActive ? 0 : 3 }}
+                  transition={{
+                    opacity: { duration: 0.38, delay: rippleDelay, ease: [0.22, 1, 0.36, 1] },
+                    filter: { duration: 0.38, delay: rippleDelay, ease: [0.22, 1, 0.36, 1] },
+                    scale: { type: 'spring', stiffness: 220, damping: 24, delay: rippleDelay },
+                    y: { type: 'spring', stiffness: 200, damping: 22, delay: rippleDelay },
+                    x: { type: 'spring', stiffness: 320, damping: 24 },
+                  }}
+                  className="px-1 py-1 cursor-pointer origin-left"
                 >
-                  {line.text}
-                </p>
+                  {isActive ? (
+                    <CompactKineticLine
+                      key={`rp-k-${activeIndex}-${line.time}`}
+                      text={line.text}
+                      start={windowTiming.start}
+                      end={windowTiming.end}
+                      smoothTime={smoothTime}
+                      isPlaying={isPlaying}
+                    />
+                  ) : (
+                    <p className="text-[12.5px] font-semibold leading-snug text-[#0b2316]">
+                      {line.text}
+                    </p>
+                  )}
+                </motion.div>
               );
             })
           )}

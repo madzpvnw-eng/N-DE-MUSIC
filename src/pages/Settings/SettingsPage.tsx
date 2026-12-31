@@ -18,6 +18,7 @@ import { YOUTUBE_TECHNICAL_ANALYSIS } from '../../services/youtubeMusicProvider'
 import { useLibrary } from '../../store/libraryContext';
 import { usePlayer } from '../../store/playerContext';
 import { PWAInstallButton } from '../../components/PWAInstallButton';
+import { BackgroundSettingsCard } from '../../components/BackgroundSettings/BackgroundSettingsCard';
 
 interface SettingsPageProps {
   onShowToast: (title: string, desc?: string, type?: 'success' | 'error' | 'info') => void;
@@ -65,6 +66,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onShowToast }) => {
           Playback parameters, audio provider engine, and system architecture.
         </p>
       </div>
+
+      {/* SECTION 0: Background & Appearance Settings */}
+      <BackgroundSettingsCard onShowToast={onShowToast} />
 
       {/* SECTION 1: Audio Provider Selection */}
       <section className="rounded-2xl bg-white/5 border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl">

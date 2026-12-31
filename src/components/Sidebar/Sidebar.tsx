@@ -10,6 +10,7 @@ import {
   History,
   Plus,
   Settings,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { PWAInstallButton } from '../PWAInstallButton';
 import { useLibrary } from '../../store/libraryContext';
@@ -211,15 +212,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Footer Utility */}
       <div className="pt-3 mt-2 border-t border-white/12 space-y-2 shrink-0">
         <PWAInstallButton className="w-full justify-center" />
-        <button
-          onClick={() => onNavigate('settings')}
-          className={navItemClass(currentView === 'settings')}
-        >
-          <span className="flex items-center gap-2.5 min-w-0">
-            <Settings className="w-4 h-4 shrink-0" />
-            <span className="truncate">Settings</span>
-          </span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => onNavigate('settings')}
+            className={`${navItemClass(currentView === 'settings')} flex-1 min-w-0`}
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Settings className="w-4 h-4 shrink-0" />
+              <span className="truncate">Settings</span>
+            </span>
+          </button>
+          <button
+            onClick={() => onNavigate('settings')}
+            className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-white/12 border border-white/10 transition shrink-0"
+            title="Pengaturan Background"
+          >
+            <ImageIcon className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </aside>
   );
